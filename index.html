@@ -585,6 +585,7 @@ function saveProfile(){
   profile.projects = document.getElementById('p_projects').value;
   profile.certs = document.getElementById('p_certs').value;
   profile.experience = document.getElementById('p_experience').value;
+  saveToStorage();
   refreshAll();
   const conf = document.getElementById('saveConfirm');
   conf.style.display='inline'; setTimeout(()=>conf.style.display='none', 1800);
@@ -722,6 +723,7 @@ function renderMatches(){
 function moveToTracker(co, role, stage){
   Object.keys(tracker).forEach(k=>{ tracker[k] = tracker[k].filter(c=>!(c.co===co && c.role===role)); });
   tracker[stage].push({co, role});
+  saveToStorage();
   renderTracker();
   alert(`Moved "${role}" at ${co} to ${stage}.`);
 }
@@ -749,6 +751,7 @@ function handleDrop(e, targetStage){
   const [item] = tracker[dragData.stage].splice(dragData.idx,1);
   tracker[targetStage].push(item);
   dragData = null;
+  saveToStorage();
   renderTracker();
 }
 
@@ -888,9 +891,24 @@ function refreshAll(){
   renderProfileChecklist();
   renderResumePreview();
 }
+/* =====================================================================
+   PERSISTENCE (localStorage)
+===================================================================== */
+function saveToStorage(){
+  localStorage.setItem('internready_profile', JSON.stringify(profile));
+  localStorage.setItem('internready_tracker', JSON.stringify(tracker));
+}
+function loadFromStorage(){
+  const p = localStorage.getItem('internready_profile');
+  const t = localStorage.getItem('internready_tracker');
+  if(p){ try{ profile = {...profile, ...JSON.parse(p)}; }catch(e){} }
+  if(t){ try{ tracker = JSON.parse(t); }catch(e){} }
+}
+
 function init(){
   buildNav();
   fillRoleSelects();
+  loadFromStorage();
   loadProfileForm();
   goTo('dashboard');
   renderTracker();
