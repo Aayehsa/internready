@@ -370,7 +370,7 @@
       <div class="grid grid-2">
         <div class="card pad">
           <div class="field"><label class="field-label">Job description</label><textarea id="cl_jd" style="min-height:220px;" placeholder="Paste the internship listing here..."></textarea></div>
-          <button class="btn btn-ready" onclick="generateCoverLetter()">Generate cover letter</button>
+          <button class="btn btn-ready" onclick="generateCoverLetter(event)">Generate cover letter</button>
         </div>
         <div class="card pad">
           <div class="toolbar" style="justify-content:space-between;">
@@ -785,11 +785,10 @@ function renderResumePreview(){
 /* =====================================================================
    COVER LETTER
 ===================================================================== */
-function generateCoverLetter(){
-  const jd = document.getElementById('cl_jd').value.trim();
+function coverLetterFallback(jd){
   const roleName = profile.targetrole || 'this role';
   const skillsStr = skillList().slice(0,4).join(', ') || 'relevant coursework and projects';
-  const letter = `Dear Hiring Team,
+  return `Dear Hiring Team,
 
 I'm excited to apply for ${roleName.toLowerCase()} internship you've listed${jd ? ', which closely matches my background' : ''}. As a ${profile.degree || 'student'} at ${profile.college || 'my university'}, I've built hands-on experience with ${skillsStr}, and I'm looking for the chance to apply that in a real product environment.
 
@@ -799,7 +798,32 @@ I'd welcome the opportunity to bring that energy to your team this internship cy
 
 Sincerely,
 ${profile.name || 'Your Name'}`;
-  document.getElementById('coverLetterPreview').innerText = letter;
+}
+async function generateCoverLetter(event){
+  const jd = document.getElementById('cl_jd').value.trim();
+  const preview = document.getElementById('coverLetterPreview');
+  const btn = event.target;
+  const originalText = btn.textContent;
+  btn.textContent = 'Generating...';
+  btn.disabled = true;
+  preview.innerText = 'Asking AI to draft your cover letter...';
+
+  try{
+    const res = await fetch('/api/generate-cover-letter', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ profile, jobDescription: jd })
+    });
+    if(!res.ok) throw new Error('API failed');
+    const data = await res.json();
+    preview.innerText = data.letter || coverLetterFallback(jd);
+  }catch(err){
+    console.warn('AI call failed, using local fallback:', err);
+    preview.innerText = coverLetterFallback(jd);
+  }finally{
+    btn.textContent = originalText;
+    btn.disabled = false;
+  }
 }
 function copyCoverLetter(){
   const text = document.getElementById('coverLetterPreview').innerText;
