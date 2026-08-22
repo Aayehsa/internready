@@ -814,12 +814,18 @@ async function generateCoverLetter(event){
       headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ profile, jobDescription: jd })
     });
-    if(!res.ok) throw new Error('API failed');
     const data = await res.json();
+    if(!res.ok){
+      console.error('AI API error detail:', data);
+      preview.innerText = coverLetterFallback(jd);
+      alert('AI call failed:\n\n' + (data.detail || data.error || 'Unknown error'));
+      return;
+    }
     preview.innerText = data.letter || coverLetterFallback(jd);
   }catch(err){
     console.warn('AI call failed, using local fallback:', err);
     preview.innerText = coverLetterFallback(jd);
+    alert('Request failed: ' + err.message);
   }finally{
     btn.textContent = originalText;
     btn.disabled = false;
