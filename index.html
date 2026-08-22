@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InternReady — AI Internship Readiness Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14213D;
+    --paper:#F7F9F7;
+    --panel:#FFFFFF;
+    --ready:#1B9C6E;
+    --ready-dim:#E5F5EE;
+    --amber:#F2A93B;
+    --amber-dim:#FCF1DD;
+    --red:#D95C4A;
+    --red-dim:#FBEAE7;
+    --slate:#5C6B73;
+    --line:#DCE3E0;
+    --shadow: 0 1px 2px rgba(20,33,61,0.04), 0 6px 20px rgba(20,33,61,0.05);
+    --radius: 14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3, .display{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    letter-spacing:-0.01em;
+  }
+  .mono{ font-family:'IBM Plex Mono', monospace; letter-spacing:-0.02em; }
+
+  /* ---------- Layout ---------- */
+  .app{ display:flex; min-height:100vh; }
+  .sidebar{
+    width:248px; flex-shrink:0; background:var(--ink); color:#EAF0EE;
+    display:flex; flex-direction:column; position:sticky; top:0; height:100vh;
+  }
+  .sidebar-brand{ padding:26px 22px 18px; display:flex; align-items:center; gap:10px; }
+  .brand-mark{
+    width:34px; height:34px; border-radius:9px;
+    background:conic-gradient(from 220deg, var(--ready), #63d9a8, var(--ready));
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Fraunces',serif; font-weight:700; color:var(--ink); font-size:15px;
+  }
+  .brand-name{ font-family:'Fraunces',serif; font-size:18px; font-weight:600; color:#fff; }
+  .brand-sub{ font-size:10.5px; color:#8FA39B; letter-spacing:.06em; text-transform:uppercase; margin-top:-2px; }
+
+  nav.navlist{ padding:10px 12px; flex:1; display:flex; flex-direction:column; gap:2px; }
+  .navitem{
+    display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:10px;
+    color:#B7C4C0; text-decoration:none; font-size:14px; font-weight:500; cursor:pointer;
+    border:none; background:none; width:100%; text-align:left; position:relative;
+  }
+  .navitem svg{ width:17px; height:17px; flex-shrink:0; opacity:.85; }
+  .navitem:hover{ background:rgba(255,255,255,0.06); color:#fff; }
+  .navitem.active{ background:rgba(27,156,110,0.18); color:#fff; }
+  .navitem.active::before{
+    content:""; position:absolute; left:-12px; top:50%; transform:translateY(-50%);
+    width:3px; height:18px; background:var(--ready); border-radius:3px;
+  }
+  .nav-section-label{ font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:#5E6F69; padding:14px 12px 4px; }
+
+  .sidebar-foot{ padding:16px; border-top:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:10px; }
+  .avatar-ring{
+    width:36px; height:36px; border-radius:50%; flex-shrink:0;
+    background:var(--paper); display:flex; align-items:center; justify-content:center;
+    font-family:'Fraunces',serif; font-weight:600; color:var(--ink); font-size:14px;
+    box-shadow: 0 0 0 2px var(--ready);
+  }
+  .sidebar-foot .who{ font-size:13px; font-weight:600; color:#fff; }
+  .sidebar-foot .role{ font-size:11.5px; color:#8FA39B; }
+
+  main.content{ flex:1; min-width:0; padding:32px 40px 60px; max-width:1180px; }
+  .view{ display:none; animation:fadein .25s ease; }
+  .view.active{ display:block; }
+  @keyframes fadein{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+
+  .page-head{ margin-bottom:26px; }
+  .page-head h1{ font-size:26px; margin:0 0 4px; }
+  .page-head p{ margin:0; color:var(--slate); font-size:14.5px; }
+
+  /* ---------- Cards / primitives ---------- */
+  .card{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
+  .pad{ padding:22px; }
+  .grid{ display:grid; gap:18px; }
+  .grid-4{ grid-template-columns:repeat(4,1fr); }
+  .grid-3{ grid-template-columns:repeat(3,1fr); }
+  .grid-2{ grid-template-columns:1.4fr 1fr; }
+  @media (max-width:1000px){ .grid-4{grid-template-columns:repeat(2,1fr);} .grid-3{grid-template-columns:1fr;} .grid-2{grid-template-columns:1fr;} }
+
+  .btn{
+    display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:10px;
+    font-size:13.5px; font-weight:600; border:1px solid transparent; cursor:pointer; font-family:'Inter',sans-serif;
+  }
+  .btn-primary{ background:var(--ink); color:#fff; }
+  .btn-primary:hover{ background:#0d1730; }
+  .btn-ready{ background:var(--ready); color:#fff; }
+  .btn-ready:hover{ background:#168a61; }
+  .btn-ghost{ background:transparent; color:var(--ink); border-color:var(--line); }
+  .btn-ghost:hover{ background:#EEF2F1; }
+  .btn-sm{ padding:7px 12px; font-size:12.5px; }
+  .btn:disabled{ opacity:.5; cursor:not-allowed; }
+
+  .badge{ display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border-radius:100px; font-size:11.5px; font-weight:600; }
+  .badge-ready{ background:var(--ready-dim); color:var(--ready); }
+  .badge-amber{ background:var(--amber-dim); color:#9C6B14; }
+  .badge-red{ background:var(--red-dim); color:var(--red); }
+  .badge-slate{ background:#EEF2F1; color:var(--slate); }
+
+  .tag{ display:inline-flex; padding:5px 11px; border-radius:8px; background:#EEF2F1; color:var(--ink); font-size:12.5px; font-weight:500; margin:3px 5px 3px 0; }
+  .tag.miss{ background:var(--red-dim); color:var(--red); }
+  .tag.have{ background:var(--ready-dim); color:var(--ready); }
+
+  label.field-label{ display:block; font-size:12.5px; font-weight:600; color:var(--slate); margin:0 0 6px; }
+  input[type=text], input[type=number], textarea, select{
+    width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px;
+    font-family:'Inter',sans-serif; font-size:14px; color:var(--ink); background:#fff;
+  }
+  textarea{ resize:vertical; min-height:90px; }
+  input:focus, textarea:focus, select:focus{ outline:2px solid var(--ready); outline-offset:1px; }
+  .field{ margin-bottom:16px; }
+
+  /* ---------- Gauge (signature element) ---------- */
+  .gauge{ position:relative; width:96px; height:96px; flex-shrink:0; }
+  .gauge svg{ transform:rotate(-90deg); }
+  .gauge-val{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  }
+  .gauge-val .num{ font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:600; }
+  .gauge-val .lbl{ font-size:9px; color:var(--slate); text-transform:uppercase; letter-spacing:.05em; }
+  .gauge-sm{ width:56px; height:56px; }
+  .gauge-sm .num{ font-size:13px; }
+
+  /* ---------- Dashboard ---------- */
+  .stat-card{ display:flex; align-items:center; gap:14px; }
+  .stat-card .icon{ width:42px; height:42px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .stat-card .icon svg{ width:20px; height:20px; }
+  .stat-num{ font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:600; line-height:1; }
+  .stat-lbl{ font-size:12.5px; color:var(--slate); margin-top:2px; }
+
+  .deadline-row{ display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--line); }
+  .deadline-row:last-child{ border-bottom:none; }
+  .deadline-left{ display:flex; align-items:center; gap:12px; }
+  .deadline-dot{ width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+  /* ---------- Matches ---------- */
+  .filter-row{ display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap; }
+  .filter-row input, .filter-row select{ width:auto; flex:1; min-width:160px; }
+  .match-card{ display:flex; gap:18px; align-items:flex-start; }
+  .match-card .info{ flex:1; min-width:0; }
+  .match-card h3{ font-size:16px; margin:0 0 3px; }
+  .match-meta{ font-size:13px; color:var(--slate); margin-bottom:10px; }
+  .match-actions{ display:flex; gap:8px; margin-top:12px; }
+
+  /* ---------- Tracker (Kanban) ---------- */
+  .board{ display:flex; gap:16px; overflow-x:auto; padding-bottom:12px; }
+  .col{ background:#EFF3F1; border-radius:14px; padding:12px; width:230px; flex-shrink:0; min-height:120px; }
+  .col-head{ display:flex; justify-content:space-between; align-items:center; padding:4px 6px 12px; font-size:13px; font-weight:700; }
+  .col-count{ background:#fff; border-radius:100px; padding:1px 8px; font-size:11.5px; color:var(--slate); }
+  .kcard{ background:#fff; border-radius:10px; padding:12px; margin-bottom:10px; box-shadow:var(--shadow); cursor:grab; border:1px solid var(--line); }
+  .kcard:active{ cursor:grabbing; }
+  .kcard h4{ margin:0 0 4px; font-size:13.5px; }
+  .kcard p{ margin:0; font-size:12px; color:var(--slate); }
+  .col.dragover{ background:#E1EDE8; outline:2px dashed var(--ready); }
+
+  /* ---------- Resume / Cover Letter ---------- */
+  .doc-preview{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:26px; font-size:13.5px; line-height:1.65; white-space:pre-wrap; min-height:340px; }
+  .doc-preview h4{ font-family:'Fraunces',serif; margin:16px 0 4px; font-size:15px; }
+  .toolbar{ display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+
+  /* ---------- Mock Interview ---------- */
+  .chat-window{ background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; height:380px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; }
+  .msg{ max-width:75%; padding:11px 14px; border-radius:14px; font-size:13.5px; line-height:1.5; }
+  .msg.ai{ background:#EEF2F1; align-self:flex-start; border-bottom-left-radius:4px; }
+  .msg.user{ background:var(--ink); color:#fff; align-self:flex-end; border-bottom-right-radius:4px; }
+  .msg.feedback{ background:var(--ready-dim); color:#0f6b49; align-self:flex-start; border:1px dashed var(--ready); font-size:13px; }
+  .chat-input-row{ display:flex; gap:10px; margin-top:14px; }
+
+  /* ---------- Skill Gap ---------- */
+  .gap-col h4{ font-size:12.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--slate); margin:0 0 10px; }
+
+  /* ---------- Notifications ---------- */
+  .notif{ display:flex; gap:14px; padding:16px 0; border-bottom:1px solid var(--line); }
+  .notif:last-child{ border-bottom:none; }
+  .notif .dot{ width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .notif h4{ margin:0 0 3px; font-size:13.5px; }
+  .notif p{ margin:0; font-size:12.5px; color:var(--slate); }
+  .notif time{ font-size:11.5px; color:#9AA8A3; white-space:nowrap; }
+
+  .empty{ text-align:center; padding:50px 20px; color:var(--slate); }
+  .empty svg{ width:38px; height:38px; margin-bottom:10px; opacity:.4; }
+
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb{ background:#C7D2CE; border-radius:8px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-mark">IR</div>
+      <div>
+        <div class="brand-name">InternReady</div>
+        <div class="brand-sub">Get Offer-Ready</div>
+      </div>
+    </div>
+    <nav class="navlist" id="navlist">
+      <!-- injected by JS -->
+    </nav>
+    <div class="sidebar-foot">
+      <div class="avatar-ring" id="avatarInitials">S</div>
+      <div>
+        <div class="who" id="sidebarName">Student</div>
+        <div class="role" id="sidebarRole">Set up your profile</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="content" id="content">
+
+    <!-- ============ DASHBOARD ============ -->
+    <section class="view" id="view-dashboard">
+      <div class="page-head">
+        <h1 id="dashGreeting">Welcome back 👋</h1>
+        <p>Here's where things stand on your path to an internship offer.</p>
+      </div>
+
+      <div class="grid grid-2" style="margin-bottom:18px;">
+        <div class="card pad" style="display:flex; align-items:center; gap:22px;">
+          <div class="gauge" id="gaugeReadiness"></div>
+          <div>
+            <div style="font-size:13px; color:var(--slate); margin-bottom:4px;">Overall readiness score</div>
+            <h2 style="margin:0 0 8px; font-size:19px;">Keep building your profile</h2>
+            <p style="margin:0; font-size:13.5px; color:var(--slate);">Your score blends profile completeness, skill coverage, and application activity.</p>
+          </div>
+        </div>
+        <div class="card pad">
+          <div style="font-size:13px; color:var(--slate); margin-bottom:10px;">Recommended next action</div>
+          <div id="nextAction" style="font-size:14.5px; font-weight:600; margin-bottom:14px;"></div>
+          <button class="btn btn-ready" id="nextActionBtn">Go now →</button>
+        </div>
+      </div>
+
+      <div class="grid grid-4" style="margin-bottom:18px;">
+        <div class="card pad stat-card">
+          <div class="icon" style="background:var(--ready-dim);"><svg viewBox="0 0 24 24" fill="none" stroke="#1B9C6E" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></div>
+          <div><div class="stat-num" id="statCompletion">0%</div><div class="stat-lbl">Profile complete</div></div>
+        </div>
+        <div class="card pad stat-card">
+          <div class="icon" style="background:var(--amber-dim);"><svg viewBox="0 0 24 24" fill="none" stroke="#9C6B14" stroke-width="2"><path d="M21 8a9 9 0 11-9-9"/><path d="M21 3l-9 9"/></svg></div>
+          <div><div class="stat-num" id="statMatches">0</div><div class="stat-lbl">Internship matches</div></div>
+        </div>
+        <div class="card pad stat-card">
+          <div class="icon" style="background:#EAEEFB;"><svg viewBox="0 0 24 24" fill="none" stroke="#3557C7" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg></div>
+          <div><div class="stat-num" id="statApplications">0</div><div class="stat-lbl">Active applications</div></div>
+        </div>
+        <div class="card pad stat-card">
+          <div class="icon" style="background:var(--red-dim);"><svg viewBox="0 0 24 24" fill="none" stroke="#D95C4A" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg></div>
+          <div><div class="stat-num" id="statDeadlines">0</div><div class="stat-lbl">Deadlines this week</div></div>
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="card pad">
+          <h3 style="margin:0 0 14px; font-size:15.5px;">Upcoming deadlines</h3>
+          <div id="deadlineList"></div>
+        </div>
+        <div class="card pad">
+          <h3 style="margin:0 0 14px; font-size:15.5px;">Quick actions</h3>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button class="btn btn-ghost" onclick="goTo('matches')" style="justify-content:flex-start;">🔎 Browse new matches</button>
+            <button class="btn btn-ghost" onclick="goTo('resume')" style="justify-content:flex-start;">📄 Update resume</button>
+            <button class="btn btn-ghost" onclick="goTo('interview')" style="justify-content:flex-start;">🎤 Practice an interview</button>
+            <button class="btn btn-ghost" onclick="goTo('skillgap')" style="justify-content:flex-start;">📈 Check skill gaps</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PROFILE ============ -->
+    <section class="view" id="view-profile">
+      <div class="page-head"><h1>Profile</h1><p>This powers your matches, resume, and skill-gap results — keep it current.</p></div>
+      <div class="grid grid-2">
+        <div class="card pad">
+          <div class="field"><label class="field-label">Full name</label><input type="text" id="p_name"></div>
+          <div class="grid grid-2" style="gap:12px;">
+            <div class="field"><label class="field-label">Degree / Programme</label><input type="text" id="p_degree"></div>
+            <div class="field"><label class="field-label">Graduation year</label><input type="text" id="p_gradyear"></div>
+          </div>
+          <div class="field"><label class="field-label">College</label><input type="text" id="p_college"></div>
+          <div class="field"><label class="field-label">Skills <span style="font-weight:400; color:var(--slate);">(comma separated)</span></label><input type="text" id="p_skills"></div>
+          <div class="field"><label class="field-label">Target role</label>
+            <select id="p_targetrole"></select>
+          </div>
+          <div class="field"><label class="field-label">Career interests</label><input type="text" id="p_interests"></div>
+          <div class="field"><label class="field-label">Projects</label><textarea id="p_projects" placeholder="One per line"></textarea></div>
+          <div class="field"><label class="field-label">Certifications</label><textarea id="p_certs" placeholder="One per line" style="min-height:60px;"></textarea></div>
+          <div class="field"><label class="field-label">Experience</label><textarea id="p_experience" placeholder="Internships, part-time work, freelance..."></textarea></div>
+          <button class="btn btn-ready" onclick="saveProfile()">Save profile</button>
+          <span id="saveConfirm" style="margin-left:10px; font-size:13px; color:var(--ready); display:none;">✓ Saved</span>
+        </div>
+        <div class="card pad">
+          <h3 style="margin:0 0 14px; font-size:15px;">Profile completion</h3>
+          <div style="display:flex; align-items:center; gap:16px; margin-bottom:18px;">
+            <div class="gauge gauge-sm" id="gaugeProfile"></div>
+            <p style="margin:0; font-size:13px; color:var(--slate);">Fill in every section for the most accurate matches and skill-gap results.</p>
+          </div>
+          <div id="profileChecklist" style="display:flex; flex-direction:column; gap:8px; font-size:13.5px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MATCHES ============ -->
+    <section class="view" id="view-matches">
+      <div class="page-head"><h1>Matches</h1><p>Ranked by skill overlap with your profile — not random scores.</p></div>
+      <div class="filter-row">
+        <input type="text" id="matchSearch" placeholder="Search role or company..." oninput="renderMatches()">
+        <select id="matchWorkType" onchange="renderMatches()">
+          <option value="">All work types</option>
+          <option>Remote</option><option>Onsite</option><option>Hybrid</option>
+        </select>
+        <select id="matchSort" onchange="renderMatches()">
+          <option value="match">Sort by match %</option>
+          <option value="deadline">Sort by deadline</option>
+        </select>
+      </div>
+      <div id="matchList" style="display:flex; flex-direction:column; gap:14px;"></div>
+    </section>
+
+    <!-- ============ TRACKER ============ -->
+    <section class="view" id="view-tracker">
+      <div class="page-head"><h1>Application tracker</h1><p>Drag cards between stages as you move through the process.</p></div>
+      <div class="board" id="board"></div>
+    </section>
+
+    <!-- ============ RESUME ============ -->
+    <section class="view" id="view-resume">
+      <div class="page-head"><h1>Resume builder</h1><p>Generated from your profile — refine anything before you export it.</p></div>
+      <div class="grid grid-2">
+        <div class="card pad">
+          <div class="toolbar">
+            <button class="btn btn-ready btn-sm" onclick="generateResume()">✨ Generate with AI</button>
+            <button class="btn btn-ghost btn-sm" onclick="improveResume()">Improve with AI</button>
+          </div>
+          <p style="font-size:12.5px; color:var(--slate); margin-top:0;">This phase uses sample AI output. Wire this button to a real AI API call in the next build phase.</p>
+          <div class="field"><label class="field-label">Resume headline</label><input type="text" id="r_headline"></div>
+          <div class="field"><label class="field-label">Summary</label><textarea id="r_summary" style="min-height:100px;"></textarea></div>
+        </div>
+        <div class="card pad">
+          <h3 style="margin:0 0 12px; font-size:15px;">Live preview</h3>
+          <div class="doc-preview" id="resumePreview"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ COVER LETTER ============ -->
+    <section class="view" id="view-coverletter">
+      <div class="page-head"><h1>Cover letter generator</h1><p>Paste a job description and generate a draft tailored to your profile.</p></div>
+      <div class="grid grid-2">
+        <div class="card pad">
+          <div class="field"><label class="field-label">Job description</label><textarea id="cl_jd" style="min-height:220px;" placeholder="Paste the internship listing here..."></textarea></div>
+          <button class="btn btn-ready" onclick="generateCoverLetter()">Generate cover letter</button>
+        </div>
+        <div class="card pad">
+          <div class="toolbar" style="justify-content:space-between;">
+            <h3 style="margin:0; font-size:15px;">Draft</h3>
+            <button class="btn btn-ghost btn-sm" onclick="copyCoverLetter()">Copy</button>
+          </div>
+          <div class="doc-preview" id="coverLetterPreview" contenteditable="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MOCK INTERVIEW ============ -->
+    <section class="view" id="view-interview">
+      <div class="page-head"><h1>Mock interview</h1><p>Practice with role-specific questions and get instant feedback.</p></div>
+      <div class="card pad">
+        <div class="field" style="max-width:280px;">
+          <label class="field-label">Target role</label>
+          <select id="int_role" onchange="resetInterview()"></select>
+        </div>
+        <div class="chat-window" id="chatWindow"></div>
+        <div class="chat-input-row">
+          <input type="text" id="chatInput" placeholder="Type your answer..." onkeypress="if(event.key==='Enter') submitAnswer()">
+          <button class="btn btn-ready" onclick="submitAnswer()">Send</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SKILL GAP ============ -->
+    <section class="view" id="view-skillgap">
+      <div class="page-head"><h1>Skill gap</h1><p>See exactly what stands between you and your target role.</p></div>
+      <div class="card pad">
+        <div class="field" style="max-width:280px;">
+          <label class="field-label">Target role</label>
+          <select id="sg_role" onchange="renderSkillGap()"></select>
+        </div>
+        <div class="grid grid-3" id="skillGapGrid"></div>
+      </div>
+    </section>
+
+    <!-- ============ NOTIFICATIONS ============ -->
+    <section class="view" id="view-notifications">
+      <div class="page-head"><h1>Notifications</h1><p>Deadlines, tasks, and progress nudges, all in one place.</p></div>
+      <div class="card pad" id="notifList"></div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* =====================================================================
+   DATA
+===================================================================== */
+const ICONS = {
+  dashboard:'<path d="M3 12l9-9 9 9"/><path d="M9 21V12h6v9"/>',
+  profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  matches:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/>',
+  tracker:'<rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="10" rx="1"/>',
+  resume:'<path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/>',
+  coverletter:'<path d="M4 4h16v16H4z"/><path d="M4 6l8 7 8-7"/>',
+  interview:'<path d="M21 15a2 2 0 01-2 2H8l-5 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>',
+  skillgap:'<path d="M3 3v18h18"/><path d="M7 15l4-6 4 3 5-8"/>',
+  notifications:'<path d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5"/><path d="M9 17a3 3 0 006 0"/>'
+};
+const NAV = [
+  {id:'dashboard', label:'Dashboard'},
+  {id:'profile', label:'Profile'},
+  {id:'matches', label:'Matches'},
+  {id:'tracker', label:'Tracker'},
+  {id:'resume', label:'Resume Builder'},
+  {id:'coverletter', label:'Cover Letter'},
+  {id:'interview', label:'Mock Interview'},
+  {id:'skillgap', label:'Skill Gap'},
+  {id:'notifications', label:'Notifications'},
+];
+
+const ROLE_SKILLS = {
+  "Frontend Developer": ["HTML","CSS","JavaScript","React","Git","Responsive Design"],
+  "Backend Developer": ["Python","Node.js","SQL","REST APIs","Git","System Design"],
+  "Data Analyst": ["SQL","Excel","Python","Data Visualization","Statistics"],
+  "Product Management Intern": ["Communication","Wireframing","SQL","Market Research","Prioritization"],
+  "UI/UX Design Intern": ["Figma","Wireframing","User Research","Prototyping","Typography"],
+};
+
+let internships = [
+  {company:"Nimbus Labs", role:"Frontend Developer Intern", location:"Bengaluru, IN", workType:"Remote", deadline:"2026-09-05", skills:["HTML","CSS","JavaScript","React","Git"]},
+  {company:"Vantara Tech", role:"Backend Developer Intern", location:"Pune, IN", workType:"Hybrid", deadline:"2026-09-01", skills:["Python","SQL","REST APIs","Git"]},
+  {company:"Clearline Analytics", role:"Data Analyst Intern", location:"Remote", workType:"Remote", deadline:"2026-08-30", skills:["SQL","Excel","Python","Statistics"]},
+  {company:"Orbital Systems", role:"Product Management Intern", location:"Ahmedabad, IN", workType:"Onsite", deadline:"2026-09-10", skills:["Communication","Market Research","SQL"]},
+  {company:"Studio Finch", role:"UI/UX Design Intern", location:"Remote", workType:"Remote", deadline:"2026-09-12", skills:["Figma","Wireframing","User Research"]},
+  {company:"Reyth Software", role:"Frontend Developer Intern", location:"Hyderabad, IN", workType:"Onsite", deadline:"2026-08-28", skills:["JavaScript","React","CSS","Responsive Design"]},
+];
+
+let tracker = {
+  saved: [{co:"Studio Finch", role:"UI/UX Design Intern"}],
+  applied: [{co:"Nimbus Labs", role:"Frontend Developer Intern"}, {co:"Clearline Analytics", role:"Data Analyst Intern"}],
+  interviewing: [],
+  offer: [],
+  rejected: [],
+};
+
+const INTERVIEW_QUESTIONS = {
+  "Frontend Developer": [
+    "Tell me about a project where you used JavaScript.",
+    "How would you make a webpage responsive without a framework?",
+    "What's the difference between let, const, and var?",
+    "Describe a time you had to debug a tricky UI issue."
+  ],
+  "Backend Developer": [
+    "Walk me through how you'd design a REST API for a to-do app.",
+    "What's the difference between SQL and NoSQL databases?",
+    "How do you handle errors in an API response?",
+    "Tell me about a backend project you've built."
+  ],
+  "Data Analyst": [
+    "How would you find duplicate rows in a dataset using SQL?",
+    "Tell me about a time you found an insight in messy data.",
+    "What's the difference between a JOIN and a UNION?",
+    "How do you decide which chart to use for a dataset?"
+  ],
+  "Product Management Intern": [
+    "How would you prioritize features with limited engineering time?",
+    "Tell me about a product you use daily and one thing you'd improve.",
+    "How would you gather requirements from users with no data?",
+    "Walk me through how you'd launch a small feature."
+  ],
+  "UI/UX Design Intern": [
+    "Walk me through your design process for a new screen.",
+    "Tell me about a time user feedback changed your design.",
+    "How do you decide between two competing design options?",
+    "What makes a good onboarding flow?"
+  ],
+};
+
+let notifications = [
+  {type:'deadline', title:"Reyth Software deadline in 6 days", body:"Frontend Developer Intern application closes Aug 28.", time:"2h ago"},
+  {type:'task', title:"Finish your profile", body:"Add certifications to unlock more accurate matches.", time:"5h ago"},
+  {type:'motivation', title:"You're 74% ready for Frontend roles", body:"Two more skills and you'll be fully matched.", time:"1d ago"},
+  {type:'match', title:"3 new matches found", body:"Based on your latest profile update.", time:"1d ago"},
+  {type:'task', title:"Follow up with Nimbus Labs", body:"It's been 5 days since you applied.", time:"2d ago"},
+];
+
+/* =====================================================================
+   STATE
+===================================================================== */
+let profile = {
+  name:"", degree:"", gradyear:"", college:"", skills:"", targetrole:"Frontend Developer",
+  interests:"", projects:"", certs:"", experience:""
+};
+let currentInterview = { role:null, qIndex:0, history:[] };
+
+/* =====================================================================
+   NAV / ROUTING
+===================================================================== */
+function iconSvg(id){
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[id]}</svg>`;
+}
+function buildNav(){
+  const el = document.getElementById('navlist');
+  el.innerHTML = NAV.map(n => `<button class="navitem" data-id="${n.id}" onclick="goTo('${n.id}')">${iconSvg(n.id)}<span>${n.label}</span></button>`).join('');
+}
+function goTo(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active', b.dataset.id===id));
+  window.scrollTo(0,0);
+  if(id==='matches') renderMatches();
+  if(id==='tracker') renderTracker();
+  if(id==='skillgap') renderSkillGap();
+  if(id==='notifications') renderNotifications();
+  if(id==='resume') renderResumePreview();
+}
+
+/* =====================================================================
+   GAUGE RENDER
+===================================================================== */
+function drawGauge(el, pct, size=96, stroke=9, color='var(--ready)'){
+  const r = (size-stroke)/2;
+  const c = 2*Math.PI*r;
+  const offset = c - (pct/100)*c;
+  el.style.width = size+'px'; el.style.height = size+'px';
+  el.innerHTML = `
+    <svg width="${size}" height="${size}">
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="#E3EAE7" stroke-width="${stroke}" fill="none"/>
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="${color}" stroke-width="${stroke}" fill="none"
+        stroke-dasharray="${c}" stroke-dashoffset="${offset}" stroke-linecap="round"/>
+    </svg>
+    <div class="gauge-val"><span class="num">${pct}%</span>${size>70?'<span class="lbl">Ready</span>':''}</div>`;
+}
+
+/* =====================================================================
+   PROFILE
+===================================================================== */
+function fillRoleSelects(){
+  const roles = Object.keys(ROLE_SKILLS);
+  ['p_targetrole','int_role','sg_role'].forEach(id=>{
+    document.getElementById(id).innerHTML = roles.map(r=>`<option>${r}</option>`).join('');
+  });
+}
+function profileCompletion(){
+  const fields = ['name','degree','gradyear','college','skills','interests','projects','certs','experience'];
+  const filled = fields.filter(f => profile[f] && profile[f].trim().length>0).length;
+  return Math.round((filled/fields.length)*100);
+}
+function saveProfile(){
+  profile.name = document.getElementById('p_name').value;
+  profile.degree = document.getElementById('p_degree').value;
+  profile.gradyear = document.getElementById('p_gradyear').value;
+  profile.college = document.getElementById('p_college').value;
+  profile.skills = document.getElementById('p_skills').value;
+  profile.targetrole = document.getElementById('p_targetrole').value;
+  profile.interests = document.getElementById('p_interests').value;
+  profile.projects = document.getElementById('p_projects').value;
+  profile.certs = document.getElementById('p_certs').value;
+  profile.experience = document.getElementById('p_experience').value;
+  refreshAll();
+  const conf = document.getElementById('saveConfirm');
+  conf.style.display='inline'; setTimeout(()=>conf.style.display='none', 1800);
+}
+function loadProfileForm(){
+  document.getElementById('p_name').value = profile.name;
+  document.getElementById('p_degree').value = profile.degree;
+  document.getElementById('p_gradyear').value = profile.gradyear;
+  document.getElementById('p_college').value = profile.college;
+  document.getElementById('p_skills').value = profile.skills;
+  document.getElementById('p_targetrole').value = profile.targetrole;
+  document.getElementById('p_interests').value = profile.interests;
+  document.getElementById('p_projects').value = profile.projects;
+  document.getElementById('p_certs').value = profile.certs;
+  document.getElementById('p_experience').value = profile.experience;
+}
+function renderProfileChecklist(){
+  const items = [
+    ['Basic info', profile.name && profile.degree && profile.college],
+    ['Skills added', profile.skills && profile.skills.trim().length>0],
+    ['Target role set', !!profile.targetrole],
+    ['Projects listed', profile.projects && profile.projects.trim().length>0],
+    ['Certifications added', profile.certs && profile.certs.trim().length>0],
+    ['Experience added', profile.experience && profile.experience.trim().length>0],
+  ];
+  document.getElementById('profileChecklist').innerHTML = items.map(([label,done])=>`
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span style="width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+        background:${done?'var(--ready)':'#E3EAE7'}; color:#fff; font-size:10px; flex-shrink:0;">${done?'✓':''}</span>
+      <span style="color:${done?'var(--ink)':'var(--slate)'};">${label}</span>
+    </div>`).join('');
+  drawGauge(document.getElementById('gaugeProfile'), profileCompletion(), 56, 6);
+}
+function skillList(){
+  return profile.skills.split(',').map(s=>s.trim()).filter(Boolean);
+}
+
+/* =====================================================================
+   MATCH SCORING (transparent, skill-overlap based)
+===================================================================== */
+function matchScore(internship){
+  const mine = skillList().map(s=>s.toLowerCase());
+  const required = internship.skills.map(s=>s.toLowerCase());
+  if(required.length===0) return {pct:0, have:[], miss:internship.skills};
+  const have = internship.skills.filter(s=>mine.includes(s.toLowerCase()));
+  const miss = internship.skills.filter(s=>!mine.includes(s.toLowerCase()));
+  const pct = Math.round((have.length/required.length)*100);
+  return {pct, have, miss};
+}
+
+/* =====================================================================
+   DASHBOARD
+===================================================================== */
+function readinessScore(){
+  const completion = profileCompletion();
+  const avgMatch = internships.length ? Math.round(internships.reduce((a,i)=>a+matchScore(i).pct,0)/internships.length) : 0;
+  const activity = Math.min(100, (tracker.applied.length + tracker.interviewing.length*2 + tracker.offer.length*3)*15);
+  return Math.round(completion*0.4 + avgMatch*0.35 + activity*0.25);
+}
+function renderDashboard(){
+  document.getElementById('dashGreeting').textContent = profile.name ? `Welcome back, ${profile.name.split(' ')[0]} 👋` : 'Welcome 👋';
+  document.getElementById('sidebarName').textContent = profile.name || 'Student';
+  document.getElementById('sidebarRole').textContent = profile.targetrole || 'Set up your profile';
+  document.getElementById('avatarInitials').textContent = profile.name ? profile.name[0].toUpperCase() : 'S';
+
+  drawGauge(document.getElementById('gaugeReadiness'), readinessScore());
+  document.getElementById('statCompletion').textContent = profileCompletion()+'%';
+  document.getElementById('statMatches').textContent = internships.filter(i=>matchScore(i).pct>=50).length;
+  const activeApps = tracker.applied.length + tracker.interviewing.length;
+  document.getElementById('statApplications').textContent = activeApps;
+
+  const soon = internships.filter(i=>{
+    const d = new Date(i.deadline); const now = new Date('2026-08-22');
+    const diff = (d-now)/(1000*60*60*24);
+    return diff>=0 && diff<=10;
+  }).sort((a,b)=>new Date(a.deadline)-new Date(b.deadline));
+  document.getElementById('statDeadlines').textContent = soon.filter(i=>{
+    const d=new Date(i.deadline); const now=new Date('2026-08-22'); return (d-now)/(1000*60*60*24)<=7;
+  }).length;
+
+  document.getElementById('deadlineList').innerHTML = soon.length ? soon.map(i=>{
+    const days = Math.ceil((new Date(i.deadline)-new Date('2026-08-22'))/(1000*60*60*24));
+    const urgent = days<=3;
+    return `<div class="deadline-row">
+      <div class="deadline-left">
+        <span class="deadline-dot" style="background:${urgent?'var(--red)':'var(--amber)'}"></span>
+        <div><div style="font-size:13.5px; font-weight:600;">${i.role}</div><div style="font-size:12px; color:var(--slate);">${i.company}</div></div>
+      </div>
+      <span class="badge ${urgent?'badge-red':'badge-amber'}">${days} day${days!==1?'s':''}</span>
+    </div>`;
+  }).join('') : `<div class="empty">No upcoming deadlines right now.</div>`;
+
+  const completion = profileCompletion();
+  let action, actionGo;
+  if(completion<70){ action="Finish filling out your profile for better matches."; actionGo='profile'; }
+  else if(activeApps===0){ action="You have strong matches — apply to your first internship."; actionGo='matches'; }
+  else { action="Practice a mock interview before your next round."; actionGo='interview'; }
+  document.getElementById('nextAction').textContent = action;
+  document.getElementById('nextActionBtn').onclick = ()=>goTo(actionGo);
+}
+
+/* =====================================================================
+   MATCHES
+===================================================================== */
+function renderMatches(){
+  const q = (document.getElementById('matchSearch').value||'').toLowerCase();
+  const wt = document.getElementById('matchWorkType').value;
+  const sort = document.getElementById('matchSort').value;
+  let list = internships.map(i=>({...i, score:matchScore(i)}))
+    .filter(i => (i.role.toLowerCase().includes(q) || i.company.toLowerCase().includes(q)) && (!wt || i.workType===wt));
+  list.sort((a,b)=> sort==='match' ? b.score.pct-a.score.pct : new Date(a.deadline)-new Date(b.deadline));
+
+  document.getElementById('matchList').innerHTML = list.length ? list.map(i=>`
+    <div class="card pad match-card">
+      <div class="gauge gauge-sm" style="flex-shrink:0;" data-pct="${i.score.pct}"></div>
+      <div class="info">
+        <h3>${i.role}</h3>
+        <div class="match-meta">${i.company} · ${i.location} · <span class="badge badge-slate">${i.workType}</span> · Deadline ${i.deadline}</div>
+        <div>
+          ${i.score.have.map(s=>`<span class="tag have">${s} ✓</span>`).join('')}
+          ${i.score.miss.map(s=>`<span class="tag miss">${s}</span>`).join('')}
+        </div>
+        <div class="match-actions">
+          <button class="btn btn-ready btn-sm" onclick="moveToTracker('${i.company}','${i.role}','saved')">Save</button>
+          <button class="btn btn-ghost btn-sm" onclick="moveToTracker('${i.company}','${i.role}','applied')">Mark applied</button>
+        </div>
+      </div>
+    </div>`).join('') : `<div class="empty">No internships match your filters yet.</div>`;
+
+  document.querySelectorAll('#matchList [data-pct]').forEach(el=>{
+    const pct = parseInt(el.dataset.pct);
+    drawGauge(el, pct, 56, 6, pct>=70?'var(--ready)':pct>=40?'var(--amber)':'var(--red)');
+  });
+}
+function moveToTracker(co, role, stage){
+  Object.keys(tracker).forEach(k=>{ tracker[k] = tracker[k].filter(c=>!(c.co===co && c.role===role)); });
+  tracker[stage].push({co, role});
+  renderTracker();
+  alert(`Moved "${role}" at ${co} to ${stage}.`);
+}
+
+/* =====================================================================
+   TRACKER (Kanban, drag & drop)
+===================================================================== */
+const STAGES = [['saved','Saved'],['applied','Applied'],['interviewing','Interviewing'],['offer','Offer'],['rejected','Rejected']];
+function renderTracker(){
+  document.getElementById('board').innerHTML = STAGES.map(([key,label])=>`
+    <div class="col" data-stage="${key}" ondragover="event.preventDefault(); this.classList.add('dragover')" 
+         ondragleave="this.classList.remove('dragover')" ondrop="handleDrop(event,'${key}')">
+      <div class="col-head"><span>${label}</span><span class="col-count">${tracker[key].length}</span></div>
+      ${tracker[key].map((c,idx)=>`
+        <div class="kcard" draggable="true" ondragstart="handleDrag(event,'${key}',${idx})">
+          <h4>${c.role}</h4><p>${c.co}</p>
+        </div>`).join('') || '<p style="color:#9AA8A3; font-size:12px; padding:8px 4px;">Drop cards here</p>'}
+    </div>`).join('');
+}
+let dragData = null;
+function handleDrag(e, stage, idx){ dragData = {stage, idx}; }
+function handleDrop(e, targetStage){
+  e.currentTarget.classList.remove('dragover');
+  if(!dragData) return;
+  const [item] = tracker[dragData.stage].splice(dragData.idx,1);
+  tracker[targetStage].push(item);
+  dragData = null;
+  renderTracker();
+}
+
+/* =====================================================================
+   RESUME
+===================================================================== */
+function generateResume(){
+  document.getElementById('r_headline').value = `${profile.targetrole || 'Aspiring Professional'} | ${profile.degree || 'Student'}`;
+  document.getElementById('r_summary').value = `Motivated ${profile.degree || 'student'} skilled in ${skillList().slice(0,4).join(', ') || 'core fundamentals'}, seeking a ${profile.targetrole || 'role'} internship to apply hands-on experience from academic and personal projects.`;
+  renderResumePreview();
+}
+function improveResume(){
+  const cur = document.getElementById('r_summary').value;
+  document.getElementById('r_summary').value = cur ? cur + " Known for fast learning, clear communication, and ownership of tasks end-to-end." : "Add a summary first, then generate to improve it.";
+  renderResumePreview();
+}
+function renderResumePreview(){
+  const headline = document.getElementById('r_headline').value;
+  const summary = document.getElementById('r_summary').value;
+  document.getElementById('resumePreview').innerHTML = `
+    <strong style="font-size:17px; font-family:'Fraunces',serif;">${profile.name || 'Your Name'}</strong><br>
+    <span style="color:var(--slate); font-size:12.5px;">${headline || 'Headline will appear here'}</span>
+    <h4>Summary</h4><div>${summary || '—'}</div>
+    <h4>Skills</h4><div>${skillList().map(s=>`<span class="tag have">${s}</span>`).join('') || '—'}</div>
+    <h4>Projects</h4><div>${(profile.projects||'—').replace(/\n/g,'<br>')}</div>
+    <h4>Certifications</h4><div>${(profile.certs||'—').replace(/\n/g,'<br>')}</div>
+    <h4>Experience</h4><div>${(profile.experience||'—').replace(/\n/g,'<br>')}</div>
+  `;
+}
+
+/* =====================================================================
+   COVER LETTER
+===================================================================== */
+function generateCoverLetter(){
+  const jd = document.getElementById('cl_jd').value.trim();
+  const roleName = profile.targetrole || 'this role';
+  const skillsStr = skillList().slice(0,4).join(', ') || 'relevant coursework and projects';
+  const letter = `Dear Hiring Team,
+
+I'm excited to apply for ${roleName.toLowerCase()} internship you've listed${jd ? ', which closely matches my background' : ''}. As a ${profile.degree || 'student'} at ${profile.college || 'my university'}, I've built hands-on experience with ${skillsStr}, and I'm looking for the chance to apply that in a real product environment.
+
+${profile.projects ? 'One project I\'m proud of: ' + profile.projects.split('\n')[0] + '.' : 'I have worked on several academic and personal projects that reflect my ability to learn quickly and ship real work.'}
+
+I'd welcome the opportunity to bring that energy to your team this internship cycle.
+
+Sincerely,
+${profile.name || 'Your Name'}`;
+  document.getElementById('coverLetterPreview').innerText = letter;
+}
+function copyCoverLetter(){
+  const text = document.getElementById('coverLetterPreview').innerText;
+  navigator.clipboard.writeText(text).then(()=>alert('Cover letter copied to clipboard.'));
+}
+
+/* =====================================================================
+   MOCK INTERVIEW
+===================================================================== */
+function resetInterview(){
+  const role = document.getElementById('int_role').value;
+  currentInterview = { role, qIndex:0, history:[] };
+  const win = document.getElementById('chatWindow');
+  win.innerHTML = '';
+  askNextQuestion();
+}
+function askNextQuestion(){
+  const qs = INTERVIEW_QUESTIONS[currentInterview.role] || [];
+  const win = document.getElementById('chatWindow');
+  if(currentInterview.qIndex >= qs.length){
+    win.insertAdjacentHTML('beforeend', `<div class="msg ai">That's the full set for this role — nice work. Switch roles above to practice more.</div>`);
+    win.scrollTop = win.scrollHeight;
+    return;
+  }
+  win.insertAdjacentHTML('beforeend', `<div class="msg ai">${qs[currentInterview.qIndex]}</div>`);
+  win.scrollTop = win.scrollHeight;
+}
+function submitAnswer(){
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if(!text) return;
+  const win = document.getElementById('chatWindow');
+  win.insertAdjacentHTML('beforeend', `<div class="msg user">${text}</div>`);
+  input.value='';
+  const feedbacks = [
+    "Good structure — try adding a concrete number or outcome to make it more memorable.",
+    "Solid answer. Consider mentioning what you'd do differently next time.",
+    "Clear explanation. A brief example would make this even stronger.",
+    "Nice — try tightening this to under 90 seconds for a real interview."
+  ];
+  const fb = feedbacks[Math.floor(Math.random()*feedbacks.length)];
+  win.insertAdjacentHTML('beforeend', `<div class="msg feedback"><strong>Feedback:</strong> ${fb}</div>`);
+  currentInterview.qIndex++;
+  win.scrollTop = win.scrollHeight;
+  setTimeout(askNextQuestion, 400);
+}
+
+/* =====================================================================
+   SKILL GAP
+===================================================================== */
+function renderSkillGap(){
+  const role = document.getElementById('sg_role').value || profile.targetrole;
+  const required = ROLE_SKILLS[role] || [];
+  const mine = skillList();
+  const have = required.filter(s=>mine.map(m=>m.toLowerCase()).includes(s.toLowerCase()));
+  const missing = required.filter(s=>!mine.map(m=>m.toLowerCase()).includes(s.toLowerCase()));
+  document.getElementById('skillGapGrid').innerHTML = `
+    <div class="gap-col"><h4>Your skills</h4>${mine.map(s=>`<span class="tag">${s}</span>`).join('') || '<p style="color:var(--slate); font-size:13px;">Add skills in your profile.</p>'}</div>
+    <div class="gap-col"><h4>Matched for ${role}</h4>${have.map(s=>`<span class="tag have">${s} ✓</span>`).join('') || '<p style="color:var(--slate); font-size:13px;">No overlap yet.</p>'}</div>
+    <div class="gap-col"><h4>Missing skills</h4>${missing.map(s=>`<span class="tag miss">${s}</span>`).join('') || '<p style="color:var(--ready); font-size:13px;">You cover every required skill 🎉</p>'}</div>
+  `;
+}
+
+/* =====================================================================
+   NOTIFICATIONS
+===================================================================== */
+const NOTIF_STYLE = {
+  deadline: {bg:'var(--red-dim)', color:'#D95C4A', icon:'⏰'},
+  task: {bg:'var(--amber-dim)', color:'#9C6B14', icon:'✅'},
+  motivation: {bg:'var(--ready-dim)', color:'#1B9C6E', icon:'🔥'},
+  match: {bg:'#EAEEFB', color:'#3557C7', icon:'✨'},
+};
+function renderNotifications(){
+  document.getElementById('notifList').innerHTML = notifications.map(n=>{
+    const s = NOTIF_STYLE[n.type];
+    return `<div class="notif">
+      <div class="dot" style="background:${s.bg}; color:${s.color}; font-size:16px;">${s.icon}</div>
+      <div style="flex:1;"><h4>${n.title}</h4><p>${n.body}</p></div>
+      <time>${n.time}</time>
+    </div>`;
+  }).join('');
+}
+
+/* =====================================================================
+   INIT
+===================================================================== */
+function refreshAll(){
+  renderDashboard();
+  renderProfileChecklist();
+  renderResumePreview();
+}
+function init(){
+  buildNav();
+  fillRoleSelects();
+  loadProfileForm();
+  goTo('dashboard');
+  renderTracker();
+  refreshAll();
+  document.getElementById('int_role').value = 'Frontend Developer';
+  resetInterview();
+}
+init();
+</script>
+</body>
+</html>
